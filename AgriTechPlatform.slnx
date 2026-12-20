@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="AgriTechPlatform.App/AgriTechPlatform.App.csproj" />
+  <Project Path="AgriTechPlatform.Tests/AgriTechPlatform.Tests.csproj" />
+</Solution>
