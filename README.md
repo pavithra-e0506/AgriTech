@@ -191,7 +191,7 @@ AgriTechPlatform/
 
 ### 6.3 Database ER Diagram
 
-![AgriTechDB ER Diagram](docs/ER_Diagram.png)
+![AgriTechDB ER Diagram](Docs/ER_Diagram.png)
 
 *(Relationships shown above map `Farmer → Plot → CropCycle ← Crop`, `CropCycle → InputUsage ← Input`, and `CropCycle → ProduceLot → Sale ← Buyer`; `AuditLogs` is maintained as a standalone chronological audit table.)*
 
@@ -269,7 +269,7 @@ start coveragereport\index.html
 
 ### 8.2 Test Results & Coverage Summary
 
-![Coverlet HTML Coverage Report](docs/CoverageReport.png)
+![Coverlet HTML Coverage Report](Docs/CoverageReport.png)
 
 The **42 passing NUnit + Moq unit tests** in `AgriTechServiceTests.cs` produce the following Coverlet Cobertura coverage across the `Services` and `Exceptions` layers:
 
