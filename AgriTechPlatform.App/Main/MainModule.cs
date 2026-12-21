@@ -12,11 +12,14 @@ namespace AgriTechPlatform.App.Main
 
         public static void Run(IAgriTechService? service = null)
         {
+            Console.OutputEncoding = System.Text.Encoding.UTF8;
+            // Console.InputEncoding = System.Text.Encoding.UTF8;
+
             if (service != null)
                 _service = service;
 
             Console.WriteLine("==========================================================");
-            Console.WriteLine("  AgriTech Precision Farming & Farm-to-Market Platform    ");
+            Console.WriteLine($"  {Localization.T("app_title")}  ");
             Console.WriteLine("==========================================================");
 
             SelectRole();
@@ -27,14 +30,14 @@ namespace AgriTechPlatform.App.Main
             {
                 try
                 {
-                    Console.WriteLine($"\n--- Main Menu [Role: {_currentRole}] ---");
+                    Console.WriteLine($"\n--- {Localization.T("main_menu")} [{Localization.T("role")}: {_currentRole}] ---");
                     var menuItems = GetMenuItemsForRole();
 
                     for (int i = 0; i < menuItems.Count; i++)
                         Console.WriteLine($" {i + 1,2}. {menuItems[i].Label}");
-                    Console.WriteLine("  0. Exit");
+                    Console.WriteLine($"  0. {Localization.T("exit")}");
 
-                    string choice = ReadNonEmptyString("Enter your choice: ");
+                    string choice = ReadNonEmptyString(Localization.T("enter_choice"));
                     if (choice == "0")
                     {
                         exit = true;
@@ -44,7 +47,7 @@ namespace AgriTechPlatform.App.Main
                     if (int.TryParse(choice, out int index) && index >= 1 && index <= menuItems.Count)
                         menuItems[index - 1].Handler();
                     else
-                        Console.WriteLine("Invalid option. Please try again.");
+                        Console.WriteLine(Localization.T("invalid_option"));
                 }
                 catch (OverlappingCropCycleException ex)
                 {
@@ -80,7 +83,7 @@ namespace AgriTechPlatform.App.Main
                 }
             }
 
-            Console.WriteLine("\nGoodbye! Exiting AgriTech Platform.");
+            Console.WriteLine($"\n{Localization.T("goodbye")}");
         }
 
         private static List<(string Label, Action Handler)> GetMenuItemsForRole()
@@ -89,46 +92,53 @@ namespace AgriTechPlatform.App.Main
 
             if (_currentRole is "Farmer" or "Admin")
             {
-                items.Add(("Register Farmer", RegisterFarmerUI));
-                items.Add(("Register Plot", RegisterPlotUI));
-                items.Add(("Plan Crop Cycle", PlanCropCycleUI));
-                items.Add(("Mark Crop Cycle as Sown", MarkCycleSownUI));
-                items.Add(("Record Harvest", RecordHarvestUI));
-                items.Add(("List Produce Lot", ListProduceLotUI));
-                items.Add(("Analyse Crop Cycle Profit", AnalyseProfitUI));
+                items.Add((Localization.T("reg_farmer"), RegisterFarmerUI));
+                items.Add((Localization.T("reg_plot"), RegisterPlotUI));
+                items.Add((Localization.T("plan_cycle"), PlanCropCycleUI));
+                items.Add((Localization.T("mark_sown"), MarkCycleSownUI));
+                items.Add((Localization.T("record_harvest"), RecordHarvestUI));
+                items.Add((Localization.T("list_lot"), ListProduceLotUI));
+                items.Add((Localization.T("analyse_profit"), AnalyseProfitUI));
             }
             if (_currentRole is "Agronomist" or "Admin")
             {
-                items.Add(("Register Crop", RegisterCropUI));
-                items.Add(("Log Input Usage", LogInputUsageUI));
-                items.Add(("View Yield Benchmark", ShowYieldBenchmarkUI));
+                items.Add((Localization.T("reg_crop"), RegisterCropUI));
+                items.Add((Localization.T("log_input"), LogInputUsageUI));
+                items.Add((Localization.T("yield_benchmark"), ShowYieldBenchmarkUI));
             }
             if (_currentRole is "Buyer" or "Admin")
             {
-                items.Add(("Register Buyer", RegisterBuyerUI));
-                items.Add(("View Listed Produce Lots", ShowListedLots));
-                items.Add(("Record Sale of Lot", RecordSaleUI));
+                items.Add((Localization.T("reg_buyer"), RegisterBuyerUI));
+                items.Add((Localization.T("view_lots"), ShowListedLots));
+                items.Add((Localization.T("record_sale"), RecordSaleUI));
             }
 
-            items.Add(("Report: Yield per Acre per Crop", ShowR1Report));
-            items.Add(("Report: Cost vs Revenue per Crop Cycle", ShowR2Report));
-            items.Add(("Report: Most Profitable Crops", ShowR3Report));
-            items.Add(("View Active Harvest & Safety Alerts", ShowStartupAlerts));
+            items.Add((Localization.T("r1_report"), ShowR1Report));
+            items.Add((Localization.T("r2_report"), ShowR2Report));
+            items.Add((Localization.T("r3_report"), ShowR3Report));
+            items.Add((Localization.T("view_alerts"), ShowStartupAlerts));
 
             if (_currentRole == "Admin")
-                items.Add(("View Recent Audit Logs", ShowAuditLogs));
+                items.Add((Localization.T("view_audit"), ShowAuditLogs));
 
-            items.Add(("Switch Role", SelectRole));
+            items.Add((Localization.T("switch_role"), SelectRole));
+            items.Add((Localization.T("switch_lang"), ToggleLanguageUI));
             return items;
+        }
+
+        private static void ToggleLanguageUI()
+        {
+            Localization.ToggleLanguage();
+            Console.WriteLine($"{Localization.T("lang_switched")}: {Localization.Current}");
         }
 
         private static void SelectRole()
         {
-            Console.WriteLine("\nSelect Role:");
-            Console.WriteLine("1. Farmer");
-            Console.WriteLine("2. Agronomist");
-            Console.WriteLine("3. Buyer");
-            Console.WriteLine("4. Admin (All Features)");
+            Console.WriteLine($"\n{Localization.T("select_role")}");
+            Console.WriteLine($"1. {Localization.T("role_farmer")}");
+            Console.WriteLine($"2. {Localization.T("role_agronomist")}");
+            Console.WriteLine($"3. {Localization.T("role_buyer")}");
+            Console.WriteLine($"4. {Localization.T("role_admin")}");
 
             string input = Console.ReadLine()?.Trim() ?? "4";
             _currentRole = input switch
@@ -138,7 +148,7 @@ namespace AgriTechPlatform.App.Main
                 "3" => "Buyer",
                 _ => "Admin"
             };
-            Console.WriteLine($"Active role set to: {_currentRole}");
+            Console.WriteLine($"{Localization.T("active_role")}: {_currentRole}");
         }
 
         private static void ShowStartupAlerts()
@@ -148,11 +158,11 @@ namespace AgriTechPlatform.App.Main
                 var alerts = _service.GetActiveAlerts();
                 if (alerts.Count == 0)
                 {
-                    Console.WriteLine("\n[ALERTS] No urgent harvest or pesticide lockout alerts right now.");
+                    Console.WriteLine($"\n[ALERTS] {Localization.T("no_alerts")}");
                     return;
                 }
 
-                Console.WriteLine("\n=== AUTOMATED HARVEST & SAFETY ALERTS ===");
+                Console.WriteLine($"\n=== {Localization.T("alerts_header")} ===");
                 foreach (var a in alerts)
                 {
                     Console.WriteLine($"  [{a.AlertType}] Cycle #{a.CycleId} | {a.PlotName} ({a.CropName}) | Harvest: {a.ExpectedHarvestDate:yyyy-MM-dd} ({a.DaysRemaining} day(s) left)");
@@ -349,21 +359,21 @@ namespace AgriTechPlatform.App.Main
 
         private static void ShowR1Report()
         {
-            Console.WriteLine("\n=== Yield per Acre per Crop ===");
+            Console.WriteLine($"\n=== {Localization.T("r1_report")} ===");
             foreach (var r in _service.GetYieldPerAcreReport())
                 Console.WriteLine($"  {r.CropName,-12} | Harvest: {r.TotalHarvestQty,10:F2} | Acres: {r.TotalAcres,6:F2} | Yield/Acre: {r.YieldPerAcre,10:F2}");
         }
 
         private static void ShowR2Report()
         {
-            Console.WriteLine("\n=== Cost vs Revenue per Crop Cycle ===");
+            Console.WriteLine($"\n=== {Localization.T("r2_report")} ===");
             foreach (var r in _service.GetCostVsRevenueReport())
                 Console.WriteLine($"  #{r.CycleId,-2} | {r.CropName,-10} | {r.Status,-9} | Cost: {r.InputCost,9:F2} | Rev: {r.Revenue,10:F2} | Comm: {r.Commission,8:F2} | Profit: {r.NetProfit,10:F2}");
         }
 
         private static void ShowR3Report()
         {
-            Console.WriteLine("\n=== Most Profitable Crops ===");
+            Console.WriteLine($"\n=== {Localization.T("r3_report")} ===");
             foreach (var r in _service.GetMostProfitableCropsReport())
                 Console.WriteLine($"  {r.CropName,-12} | Cycles: {r.TotalCycles} | Rev: {r.TotalRevenue,10:F2} | Cost: {r.TotalInputCost,9:F2} | Profit: {r.TotalNetProfit,10:F2}");
         }
@@ -390,7 +400,7 @@ namespace AgriTechPlatform.App.Main
 
         private static void ShowAuditLogs()
         {
-            Console.WriteLine("\n=== Recent Audit Logs ===");
+            Console.WriteLine($"\n=== {Localization.T("view_audit")} ===");
             foreach (var log in _service.GetRecentAuditLogs(20))
                 Console.WriteLine($"  [{log.LoggedAt:yyyy-MM-dd HH:mm}] {log.PerformedBy,-10} | {log.ActionName,-14} | {log.EntityName} #{log.RecordId} | {log.Details}");
         }
