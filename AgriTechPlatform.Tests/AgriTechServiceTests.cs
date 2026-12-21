@@ -34,12 +34,34 @@ namespace AgriTechPlatform.Tests
         }
 
         [Test]
+        public void RegisterFarmer_MissingFullName_ThrowsInvalidOperationRuleException()
+        {
+            var farmer = new Farmer { FullName = "", Phone = "9876543210", Email = "test@farm.com", Village = "Salem" };
+
+            Assert.Throws<InvalidOperationRuleException>(() => _service.RegisterFarmer(farmer));
+            _mockDao.Verify(d => d.InsertFarmer(It.IsAny<Farmer>()), Times.Never);
+        }
+
+        [Test]
         public void RegisterFarmer_MissingEmail_ThrowsInvalidOperationRuleException()
         {
             var farmer = new Farmer { FullName = "Ravi", Phone = "9876543210", Email = "", Village = "Salem" };
 
             Assert.Throws<InvalidOperationRuleException>(() => _service.RegisterFarmer(farmer));
             _mockDao.Verify(d => d.InsertFarmer(It.IsAny<Farmer>()), Times.Never);
+        }
+
+        [Test]
+        public void RegisterPlot_ValidPlot_ReturnsIdAndWritesAudit()
+        {
+            var plot = new Plot { FarmerId = 1, PlotName = "South Field", AreaAcres = 3.5m, SoilType = "Red", Location = "Madurai" };
+            _mockDao.Setup(d => d.FarmerExists(1)).Returns(true);
+            _mockDao.Setup(d => d.InsertPlot(plot)).Returns(7);
+
+            int id = _service.RegisterPlot(plot, "Farmer");
+
+            Assert.That(id, Is.EqualTo(7));
+            _mockDao.Verify(d => d.WriteAudit("REGISTER", "Plot", 7, "Farmer", It.IsAny<string>()), Times.Once);
         }
 
         [Test]
@@ -60,11 +82,51 @@ namespace AgriTechPlatform.Tests
         }
 
         [Test]
+        public void RegisterCrop_ValidCrop_ReturnsIdAndWritesAudit()
+        {
+            var crop = new Crop { CropName = "Chilli", Category = "Spice", ExpectedDurationDays = 120, Unit = "kg" };
+            _mockDao.Setup(d => d.InsertCrop(crop)).Returns(9);
+
+            int id = _service.RegisterCrop(crop, "Agronomist");
+
+            Assert.That(id, Is.EqualTo(9));
+            _mockDao.Verify(d => d.WriteAudit("REGISTER", "Crop", 9, "Agronomist", It.IsAny<string>()), Times.Once);
+        }
+
+        [Test]
         public void RegisterCrop_InvalidDuration_ThrowsInvalidOperationRuleException()
         {
             var crop = new Crop { CropName = "Wheat", Category = "Grain", ExpectedDurationDays = 0, Unit = "kg" };
 
             Assert.Throws<InvalidOperationRuleException>(() => _service.RegisterCrop(crop));
+        }
+
+        [Test]
+        public void RegisterBuyer_ValidBuyer_ReturnsIdAndWritesAudit()
+        {
+            var buyer = new Buyer
+            {
+                BuyerName = "Arun Traders",
+                CompanyName = "Arun Agro Pvt Ltd",
+                Phone = "9876543210",
+                Email = "arun@example.com",
+                City = "Madurai"
+            };
+            _mockDao.Setup(d => d.InsertBuyer(buyer)).Returns(12);
+
+            int id = _service.RegisterBuyer(buyer, "Admin");
+
+            Assert.That(id, Is.EqualTo(12));
+            _mockDao.Verify(d => d.WriteAudit("REGISTER", "Buyer", 12, "Admin", It.IsAny<string>()), Times.Once);
+        }
+
+        [Test]
+        public void RegisterBuyer_MissingPhone_ThrowsInvalidOperationRuleException()
+        {
+            var buyer = new Buyer { BuyerName = "Arun", CompanyName = "Arun Agro", Phone = "", Email = "arun@example.com", City = "Madurai" };
+
+            Assert.Throws<InvalidOperationRuleException>(() => _service.RegisterBuyer(buyer));
+            _mockDao.Verify(d => d.InsertBuyer(It.IsAny<Buyer>()), Times.Never);
         }
 
         // ---------------- FR2 & BR1: Crop Cycle Planning ----------------
@@ -80,6 +142,21 @@ namespace AgriTechPlatform.Tests
             };
 
             Assert.Throws<InvalidOperationRuleException>(() => _service.PlanCropCycle(cycle));
+        }
+
+        [Test]
+        public void PlanCropCycle_NonExistentPlot_ThrowsRecordNotFoundException()
+        {
+            var cycle = new CropCycle
+            {
+                PlotId = 999,
+                CropId = 1,
+                StartDate = new DateTime(2026, 10, 1),
+                ExpectedHarvestDate = new DateTime(2026, 12, 20)
+            };
+            _mockDao.Setup(d => d.PlotExists(999)).Returns(false);
+
+            Assert.Throws<RecordNotFoundException>(() => _service.PlanCropCycle(cycle));
         }
 
         [Test]
@@ -138,6 +215,17 @@ namespace AgriTechPlatform.Tests
         }
 
         [Test]
+        public void MarkCycleSown_ValidPlannedCycle_SucceedsAndWritesAudit()
+        {
+            _mockDao.Setup(d => d.MarkCycleSown(5)).Returns(true);
+
+            _service.MarkCycleSown(5, "Farmer");
+
+            _mockDao.Verify(d => d.MarkCycleSown(5), Times.Once);
+            _mockDao.Verify(d => d.WriteAudit(It.IsAny<string>(), "CropCycle", 5, "Farmer", It.IsAny<string>()), Times.Once);
+        }
+
+        [Test]
         public void MarkCycleSown_InvalidOrAlreadySownCycle_ThrowsInvalidOperationRuleException()
         {
             _mockDao.Setup(d => d.MarkCycleSown(5)).Returns(false);
@@ -146,6 +234,15 @@ namespace AgriTechPlatform.Tests
         }
 
         // ---------------- FR2 & BR2: Input Usage & Pesticide Lockout ----------------
+        [Test]
+        public void LogInputUsage_ZeroQuantity_ThrowsInvalidOperationRuleException()
+        {
+            var usage = new InputUsage { CycleId = 1, InputId = 3, Quantity = 0, AppliedDate = new DateTime(2026, 12, 1) };
+
+            Assert.Throws<InvalidOperationRuleException>(() => _service.LogInputUsage(usage));
+            _mockDao.Verify(d => d.InsertInputUsage(It.IsAny<InputUsage>(), It.IsAny<decimal>()), Times.Never);
+        }
+
         [Test]
         public void LogInputUsage_RestrictedPesticideWithin14Days_ThrowsRestrictedPesticideException()
         {
@@ -171,6 +268,20 @@ namespace AgriTechPlatform.Tests
             _mockDao.Verify(d => d.InsertInputUsage(usage, 500m), Times.Once);
         }
 
+        [Test]
+        public void LogInputUsage_NonRestrictedInputWithin14Days_Succeeds()
+        {
+            var usage = new InputUsage { CycleId = 1, InputId = 2, Quantity = 3m, AppliedDate = new DateTime(2026, 12, 15) };
+            _mockDao.Setup(d => d.GetCycleExpectedHarvestDate(1)).Returns(new DateTime(2026, 12, 20)); // 5 days before harvest
+            _mockDao.Setup(d => d.GetInputDetails(2)).Returns((100m, false)); // not restricted
+            _mockDao.Setup(d => d.InsertInputUsage(usage, 300m)).Returns(88);
+
+            int id = _service.LogInputUsage(usage, "Agronomist");
+
+            Assert.That(id, Is.EqualTo(88));
+            _mockDao.Verify(d => d.InsertInputUsage(usage, 300m), Times.Once);
+        }
+
         // ---------------- FR3 & BR3: Harvest & Produce Lot Listing ----------------
         [Test]
         public void RecordHarvest_NegativeQuantity_ThrowsInvalidOperationRuleException()
@@ -188,6 +299,48 @@ namespace AgriTechPlatform.Tests
 
             Assert.Throws<InvalidOperationRuleException>(() =>
                 _service.RecordHarvest(1, new DateTime(2026, 6, 1), 500m));
+        }
+
+        [Test]
+        public void RecordHarvest_WhenCycleAlreadySold_ThrowsInvalidOperationRuleException()
+        {
+            _mockDao.Setup(d => d.GetAllCropCycles()).Returns(new List<CropCycle>
+            {
+                new CropCycle { CycleId = 1, StartDate = new DateTime(2026, 6, 1), Status = "Sold" }
+            });
+
+            Assert.Throws<InvalidOperationRuleException>(() =>
+                _service.RecordHarvest(1, new DateTime(2026, 9, 1), 500m, "Farmer"));
+        }
+
+        [Test]
+        public void RecordHarvest_ValidSownCycle_WritesAudit()
+        {
+            var harvestDate = new DateTime(2026, 9, 15);
+            _mockDao.Setup(d => d.GetAllCropCycles()).Returns(new List<CropCycle>
+            {
+                new CropCycle { CycleId = 3, StartDate = new DateTime(2026, 6, 1), Status = "Sown" }
+            });
+
+            _service.RecordHarvest(3, harvestDate, 800m, "Farmer");
+
+            _mockDao.Verify(d => d.WriteAudit(It.IsAny<string>(), "CropCycle", 3, "Farmer", It.IsAny<string>()), Times.Once);
+        }
+
+        [Test]
+        public void ListProduceLot_ZeroQuantity_ThrowsInvalidOperationRuleException()
+        {
+            var lot = new ProduceLot { CycleId = 1, LotCode = "LOT-003", Quantity = 0, ReservePrice = 1000, ListedDate = DateTime.Today };
+
+            Assert.Throws<InvalidOperationRuleException>(() => _service.ListProduceLot(lot));
+        }
+
+        [Test]
+        public void ListProduceLot_NegativeReservePrice_ThrowsInvalidOperationRuleException()
+        {
+            var lot = new ProduceLot { CycleId = 1, LotCode = "LOT-004", Quantity = 100, ReservePrice = -500, ListedDate = DateTime.Today };
+
+            Assert.Throws<InvalidOperationRuleException>(() => _service.ListProduceLot(lot));
         }
 
         [Test]
@@ -215,6 +368,20 @@ namespace AgriTechPlatform.Tests
         }
 
         // ---------------- FR4 & BR4: Sales & Commission ----------------
+        [Test]
+        public void RecordSale_NegativeSalePrice_ThrowsInvalidOperationRuleException()
+        {
+            Assert.Throws<InvalidOperationRuleException>(() =>
+                _service.RecordSale(1, 2, -100m, 0.05m, DateTime.Today));
+        }
+
+        [Test]
+        public void RecordSale_InvalidCommissionRate_ThrowsInvalidOperationRuleException()
+        {
+            Assert.Throws<InvalidOperationRuleException>(() =>
+                _service.RecordSale(1, 2, 12000m, 1.5m, DateTime.Today));
+        }
+
         [Test]
         public void RecordSale_PriceBelowReserve_ThrowsPriceBelowReserveException()
         {
@@ -303,6 +470,44 @@ namespace AgriTechPlatform.Tests
         {
             Assert.Throws<InvalidOperationRuleException>(() =>
                 _service.GetSuggestedReservePrice(1, 500m, -5m));
+        }
+
+        [Test]
+        public void GetYieldBenchmark_NonExistentCycle_ThrowsRecordNotFoundException()
+        {
+            _mockDao.Setup(d => d.GetAllCropCycles()).Returns(new List<CropCycle>());
+
+            Assert.Throws<RecordNotFoundException>(() => _service.GetYieldBenchmark(999));
+        }
+
+        [Test]
+        public void GetAllMasterData_DelegatesToDao()
+        {
+            _mockDao.Setup(d => d.GetAllFarmers()).Returns(new List<Farmer>());
+            _mockDao.Setup(d => d.GetAllPlots()).Returns(new List<Plot>());
+            _mockDao.Setup(d => d.GetAllCrops()).Returns(new List<Crop>());
+            _mockDao.Setup(d => d.GetAllInputs()).Returns(new List<Input>());
+            _mockDao.Setup(d => d.GetAllBuyers()).Returns(new List<Buyer>());
+            _mockDao.Setup(d => d.GetListedProduceLots()).Returns(new List<ProduceLot>());
+
+            Assert.That(_service.GetAllFarmers(), Is.Not.Null);
+            Assert.That(_service.GetAllPlots(), Is.Not.Null);
+            Assert.That(_service.GetAllCrops(), Is.Not.Null);
+            Assert.That(_service.GetAllInputs(), Is.Not.Null);
+            Assert.That(_service.GetAllBuyers(), Is.Not.Null);
+            Assert.That(_service.GetListedProduceLots(), Is.Not.Null);
+        }
+
+        [Test]
+        public void GetReportsAndAuditLogs_DelegateToDao()
+        {
+            _mockDao.Setup(d => d.GetRecentAuditLogs(20)).Returns(new List<AuditLog>());
+            _mockDao.Setup(d => d.GetYieldPerAcreReport()).Returns(new List<(string, decimal, decimal, decimal)>());
+            _mockDao.Setup(d => d.GetCostVsRevenueReport()).Returns(new List<(int, string, string, string, string, decimal, decimal, decimal, decimal)>());
+
+            Assert.That(_service.GetRecentAuditLogs(20), Is.Not.Null);
+            Assert.That(_service.GetYieldPerAcreReport(), Is.Not.Null);
+            Assert.That(_service.GetCostVsRevenueReport(), Is.Not.Null);
         }
     }
 }
