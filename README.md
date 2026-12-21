@@ -191,7 +191,7 @@ AgriTechPlatform/
 
 ### 6.3 Database ER Diagram
 
-![AgriTechDB ER Diagram](Docs/er-diagram.png)
+![AgriTechDB ER Diagram](docs/ER_Diagram.png)
 
 *(Relationships shown above map `Farmer → Plot → CropCycle ← Crop`, `CropCycle → InputUsage ← Input`, and `CropCycle → ProduceLot → Sale ← Buyer`; `AuditLogs` is maintained as a standalone chronological audit table.)*
 
@@ -268,6 +268,8 @@ start coveragereport\index.html
 - **FR5 & Analytics:** Profit breakdown, alert mapping (`HARVEST OVERDUE`, `HARVEST SOON`, `PESTICIDE LOCKOUT (14d)`), suggested reserve price & negative margin guard, yield benchmark missing-cycle guard, plus delegation checks for master-data getters, audit logs, and reports.
 
 ### 8.2 Test Results & Coverage Summary
+
+![Coverlet HTML Coverage Report](docs/CoverageReport.png)
 
 The **42 passing NUnit + Moq unit tests** in `AgriTechServiceTests.cs` produce the following Coverlet Cobertura coverage across the `Services` and `Exceptions` layers:
 
